@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algorithm visualizer</title>
+<meta name="claude:search" content="An interactive algorithm visualizer for sorting and grid pathfinding. Pick bubble, insertion, selection, merge, quick or heap sort, or BFS, DFS, Dijkstra, A* and greedy best-first on a grid with walls and weighted cells, then play, pause or step while the pseudocode line and live counters update. Like VisuAlgo or a pathfinding playground for interview and competitive programming practice.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mut:light-dark(#666,#9a9a9a);--ln:light-dark(#ddd,#2a2a2a);--red:#e4002b;--pan:light-dark(#f4f4f2,#171717);--a:light-dark(#111,#eee);--b:light-dark(#bdbdbd,#555);--vis:light-dark(#ffd6dd,#4a1620);--fr:light-dark(#ffb3c0,#7a2233);--path:#e4002b;--wall:light-dark(#111,#d8d8d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,sans-serif;font-stretch:112%;margin:0}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;border-radius:0}
+button{cursor:pointer;font-weight:600}button.on,button.pri{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{border-top:10px solid var(--ink);max-width:1240px;margin:auto;padding:20px 16px 8px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end}
+.tabs{display:flex;gap:0}.tabs button{border-width:2px}.tabs button+button{border-left:0}
+header p{margin:6px 0 0;color:var(--mut)}
+</style>
+<header><div><h1>Algorithm visualizer</h1><p>Watch sorting and shortest-path algorithms run one operation at a time.</p></div>
+<div class="tabs" role="tablist"><button id="tSort" class="on" role="tab">Sorting</button><button id="tPath" role="tab">Pathfinding</button></div></header>
+<style>
+main{max-width:1240px;margin:auto;padding:8px 16px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+.bar label{font-size:13px;color:var(--mut);display:flex;flex-direction:column}
+.bar input[type=range]{border:0;padding:0;accent-color:var(--red);width:140px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.stage{border:2px solid var(--ink);background:var(--pan);position:relative}
+#sortStage{height:clamp(260px,48vh,460px);display:flex;align-items:flex-end;gap:2px;padding:12px 10px 0}
+#sortStage div{flex:1;background:var(--b);min-width:1px}
+#sortStage div.c{background:var(--red)}#sortStage div.s{background:var(--a)}#sortStage div.p{background:#f5a623}#sortStage div.d{background:var(--ink);opacity:.85}
+#pathStage{touch-action:none;user-select:none}
+#pg{display:grid;width:100%;aspect-ratio:var(--ar);gap:1px;background:var(--ln)}
+#pg div{background:var(--bg);cursor:crosshair}
+#pg div.w{background:var(--wall)}#pg div.h{background:light-dark(#dcd3b8,#3b3524)}
+#pg div.v{background:var(--vis)}#pg div.f{background:var(--fr)}#pg div.p{background:var(--path)}
+#pg div.S,#pg div.E{background:var(--ink);position:relative}
+#pg div.S::after,#pg div.E::after{content:attr(data-k);position:absolute;inset:0;display:grid;place-items:center;color:var(--bg);font:800 clamp(8px,1.4vw,13px) Archivo}
+.side h2{font:800 20px/1.1 Archivo;font-stretch:112%;margin:0 0 8px;border-top:4px solid var(--ink);padding-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stats b{display:block;font:800 28px/1 Archivo;font-stretch:112%}.stats span{font-size:13px;color:var(--mut)}
+pre{font:13px/1.55 'JetBrains Mono',monospace;margin:0 0 16px;background:var(--pan);padding:10px 0;overflow-x:auto;border-left:4px solid var(--ink)}
+pre span{display:block;padding:0 12px;white-space:pre}pre span.hl{background:var(--red);color:#fff}
+.info{font-size:15px;margin:0 0 12px}.info b{font-weight:600}
+.cx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin-bottom:16px}
+.cx dt{color:var(--mut)}.cx dd{margin:0;font-family:'JetBrains Mono',monospace}
+.log{font-size:14px;color:var(--mut);min-height:1.5em;margin:8px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:5px;border:1px solid var(--ln)}
+[hidden]{display:none!important}
+.compare{margin-top:28px}
+.compare h2{font:800 24px/1.1 Archivo;font-stretch:112%;border-top:4px solid var(--ink);padding-top:10px;margin:0 0 12px}
+.cr{display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px;margin-bottom:6px}
+.cr .t{height:22px;background:var(--pan)}.cr .t i{display:block;height:100%;background:var(--ink)}.cr .t i.best{background:var(--red)}
+.cr b{font-family:'JetBrains Mono',monospace;font-weight:600;text-align:right}
+@media(max-width:600px){.cr{grid-template-columns:100px minmax(0,1fr) 70px}}
+</style>
+<main>
+<!-- SORT -->
+<section id="sortView">
+<div class="bar">
+<label>Algorithm<select id="sAlg"></select></label>
+<label>Size <span id="sNv">60</span><input type="range" id="sN" min="8" max="200" value="60"></label>
+<label>Input<select id="sIn"><option value="r">Random</option><option value="n">Nearly sorted</option><option value="v">Reversed</option><option value="f">Few unique</option></select></label>
+<button id="sNew">New array</button>
+<button id="sPlay" class="pri">Play</button><button id="sStep">Step</button><button id="sReset">Reset</button>
+<label>Speed<input type="range" id="sSp" min="1" max="100" value="70"></label>
+</div>
+<div class="grid2"><div><div class="stage" id="sortStage"></div>
+<div class="legend"><span><i style="background:var(--red)"></i>comparing</span><span><i style="background:#f5a623"></i>pivot / key</span><span><i style="background:var(--a)"></i>swapped / written</span><span><i style="background:var(--ink);opacity:.85"></i>in final place</span></div>
+<p class="log" id="sLog">Press Play or Step.</p></div>
+<div class="side"><h2 id="sTitle">Bubble sort</h2>
+<div class="stats"><div><b id="sCmp">0</b><span>comparisons</span></div><div><b id="sSw">0</b><span>swaps / writes</span></div><div><b id="sPct">0%</b><span>done</span></div></div>
+<dl class="cx" id="sCx"></dl><p class="info" id="sInfo"></p><pre id="sCode"></pre></div></div>
+<div class="compare"><h2>Race every algorithm on this array</h2><p class="info" style="color:var(--mut)">Total comparisons plus swaps or writes, on the exact input above. Lower is better.</p><div id="sRace"></div></div>
+</section>
+<!-- PATH -->
+<section id="pathView" hidden>
+<div class="bar">
+<label>Algorithm<select id="pAlg"></select></label>
+<label>Draw<select id="pTool"><option value="w">Walls</option><option value="h">Heavy terrain (cost 5)</option><option value="e">Eraser</option><option value="S">Move start</option><option value="E">Move end</option></select></label>
+<label>Maze<select id="pMaze"><option value="">Choose…</option><option value="rd">Recursive division</option><option value="rand">Random walls</option><option value="terr">Random terrain</option><option value="dfs">DFS backtracker</option></select></label>
+<label><span>Diagonals</span><select id="pDiag"><option value="0">Off</option><option value="1">On</option></select></label>
+<button id="pPlay" class="pri">Play</button><button id="pStep">Step</button><button id="pClr">Clear path</button><button id="pWipe">Clear all</button>
+<label>Speed<input type="range" id="pSp" min="1" max="100" value="80"></label>
+</div>
+<div class="grid2"><div><div class="stage" id="pathStage"><div id="pg"></div></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>start S / end E</span><span><i style="background:var(--wall)"></i>wall</span><span><i style="background:light-dark(#dcd3b8,#3b3524)"></i>heavy terrain</span><span><i style="background:var(--fr)"></i>frontier</span><span><i style="background:var(--vis)"></i>visited</span><span><i style="background:var(--path)"></i>path</span></div>
+<p class="log" id="pLog">Draw walls by dragging on the grid, then press Play.</p></div>
+<div class="side"><h2 id="pTitle">Dijkstra</h2>
+<div class="stats"><div><b id="pVis">0</b><span>nodes visited</span></div><div><b id="pLen">–</b><span>path cost</span></div><div><b id="pFr">0</b><span>frontier size</span></div></div>
+<dl class="cx" id="pCx"></dl><p class="info" id="pInfo"></p><pre id="pCode"></pre></div></div>
+<div class="compare"><h2>Race every algorithm on this grid</h2><p class="info" style="color:var(--mut)">Nodes visited and path cost on the current walls and terrain. Red marks the lowest in each column.</p><div id="pRace"></div></div>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const codeHTML=(lines)=>lines.map((l,i)=>`<span data-l="${i}">${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`).join('');
+function hl(pre,i){const o=pre.querySelector('.hl');if(o)o.classList.remove('hl');if(i!=null){const s=pre.querySelector(`[data-l="${i}"]`);if(s)s.classList.add('hl')}}
+
+/* ================= SORTING ================= */
+// Each algorithm is a generator over array a that yields events:
+// {t:'c',i,j,l} compare, {t:'s',i,j,l} swap, {t:'w',i,v,l} write, {t:'d',i} done-index, {t:'p',i} pivot, {t:'m',l,msg}
+const SORTS={
+bubble:{n:'Bubble sort',cx:['O(n²)','O(n²)','O(n)','O(1)','Yes'],
+ info:'Repeatedly sweeps the array, swapping adjacent pairs that are out of order. The largest unsorted value bubbles to the end each pass. Stops early if a pass makes no swaps.',
+ code:['for i in 0..n-1:','  swapped = false','  for j in 0..n-i-2:','    if a[j] > a[j+1]:','      swap(a[j], a[j+1]); swapped = true','  if not swapped: break'],
+ *g(a){const n=a.length;for(let i=0;i<n-1;i++){let sw=false;yield{t:'m',l:0,msg:`Pass ${i+1}`};for(let j=0;j<n-i-1;j++){yield{t:'c',i:j,j:j+1,l:3};if(a[j]>a[j+1]){[a[j],a[j+1]]=[a[j+1],a[j]];sw=true;yield{t:'s',i:j,j:j+1,l:4}}}yield{t:'d',i:n-i-1};if(!sw){yield{t:'m',l:5,msg:'No swaps this pass, so the array is sorted'};break}}}},
+insertion:{n:'Insertion sort',cx:['O(n²)','O(n²)','O(n)','O(1)','Yes'],
+ info:'Builds the sorted prefix one element at a time, shifting larger elements right to make room for the key. Very fast on nearly sorted input.',
+ code:['for i in 1..n-1:','  key = a[i]; j = i-1','  while j >= 0 and a[j] > key:','    a[j+1] = a[j]; j--','  a[j+1] = key'],
+ *g(a){for(let i=1;i<a.length;i++){const k=a[i];let j=i-1;yield{t:'p',i,l:1};while(j>=0){yield{t:'c',i:j,j:j+1,l:2};if(a[j]<=k)break;a[j+1]=a[j];yield{t:'w',i:j+1,v:a[j],l:3};j--}a[j+1]=k;yield{t:'w',i:j+1,v:k,l:4}}}},
+selection:{n:'Selection sort',cx:['O(n²)','O(n²)','O(n²)','O(1)','No'],
+ info:'Finds the minimum of the unsorted suffix and swaps it into place. Always does n(n−1)/2 comparisons but at most n−1 swaps, which helps when writes are expensive.',
+ code:['for i in 0..n-2:','  m = i','  for j in i+1..n-1:','    if a[j] < a[m]: m = j','  swap(a[i], a[m])'],
+ *g(a){const n=a.length;for(let i=0;i<n-1;i++){let m=i;yield{t:'p',i:m,l:1};for(let j=i+1;j<n;j++){yield{t:'c',i:j,j:m,l:3};if(a[j]<a[m]){m=j;yield{t:'p',i:m,l:3}}}if(m!==i){[a[i],a[m]]=[a[m],a[i]];yield{t:'s',i,j:m,l:4}}yield{t:'d',i}}}},
+merge:{n:'Merge sort',cx:['O(n log n)','O(n log n)','O(n log n)','O(n)','Yes'],
+ info:'Divide and conquer: split in half, sort each half recursively, then merge the two sorted halves. Guaranteed n log n, at the cost of an extra buffer.',
+ code:['mergesort(lo, hi):','  if hi - lo < 1: return','  mid = (lo + hi) / 2','  mergesort(lo, mid); mergesort(mid+1, hi)','  merge: take smaller head of each half','  write merged run back to a[lo..hi]'],
+ *g(a){function*ms(lo,hi){if(hi<=lo)return;const m=(lo+hi)>>1;yield{t:'m',l:2,msg:`Split [${lo}..${hi}] at ${m}`};yield*ms(lo,m);yield*ms(m+1,hi);const L=a.slice(lo,m+1),R=a.slice(m+1,hi+1);let i=0,j=0,k=lo;while(i<L.length&&j<R.length){yield{t:'c',i:lo+i,j:m+1+j,l:4};a[k]=L[i]<=R[j]?L[i++]:R[j++];yield{t:'w',i:k,v:a[k],l:5};k++}while(i<L.length){a[k]=L[i++];yield{t:'w',i:k,v:a[k],l:5};k++}while(j<R.length){a[k]=R[j++];yield{t:'w',i:k,v:a[k],l:5};k++}}yield*ms(0,a.length-1)}},
+quick:{n:'Quick sort (Lomuto)',cx:['O(n log n)','O(n log n)','O(n²)','O(log n)','No'],
+ info:'Picks the last element as pivot, partitions smaller values to its left, then recurses on both sides. Fast in practice, but reversed or sorted input hits the O(n²) worst case with this pivot rule. Try the Reversed input.',
+ code:['quick(lo, hi):','  if lo >= hi: return','  pivot = a[hi]; i = lo','  for j in lo..hi-1:','    if a[j] < pivot: swap(a[i], a[j]); i++','  swap(a[i], a[hi])  // pivot in place','  quick(lo, i-1); quick(i+1, hi)'],
+ *g(a){function*q(lo,hi){if(lo>=hi){if(lo===hi)yield{t:'d',i:lo};return}const p=a[hi];let i=lo;yield{t:'p',i:hi,l:2};for(let j=lo;j<hi;j++){yield{t:'c',i:j,j:hi,l:4};if(a[j]<p){[a[i],a[j]]=[a[j],a[i]];yield{t:'s',i,j,l:4};i++}}[a[i],a[hi]]=[a[hi],a[i]];yield{t:'s',i,j:hi,l:5};yield{t:'d',i};yield*q(lo,i-1);yield*q(i+1,hi)}yield*q(0,a.length-1)}},
+heap:{n:'Heap sort',cx:['O(n log n)','O(n log n)','O(n log n)','O(1)','No'],
+ info:'Builds a max-heap in place, then repeatedly swaps the root (maximum) to the end and sifts the new root down. n log n worst case with no extra memory.',
+ code:['build max-heap: for i = n/2-1 down to 0: sift(i, n)','for end = n-1 down to 1:','  swap(a[0], a[end])','  sift(0, end)','sift(i, n): while child c of i is larger:','  swap(a[i], a[c]); i = c'],
+ *g(a){const n=a.length;function*sift(i,m){for(;;){let l=2*i+1,r=l+1,b=i;if(l<m){yield{t:'c',i:l,j:b,l:4};if(a[l]>a[b])b=l}if(r<m){yield{t:'c',i:r,j:b,l:4};if(a[r]>a[b])b=r}if(b===i)return;[a[i],a[b]]=[a[b],a[i]];yield{t:'s',i,j:b,l:5};i=b}}yield{t:'m',l:0,msg:'Building the max-heap'};for(let i=(n>>1)-1;i>=0;i--)yield*sift(i,n);for(let e=n-1;e>0;e--){[a[0],a[e]]=[a[e],a[0]];yield{t:'s',i:0,j:e,l:2};yield{t:'d',i:e};yield*sift(0,e)}yield{t:'d',i:0}}},
+shell:{n:'Shell sort',cx:['O(n^1.3) approx.','depends on gaps','O(n²)','O(1)','No'],
+ info:'Insertion sort over shrinking gaps (here n/2, n/4, …, 1). Early wide gaps move elements far in one hop, so the final gap-1 pass has little left to do.',
+ code:['gap = n / 2','while gap > 0:','  for i in gap..n-1:','    j = i','    while j >= gap and a[j-gap] > a[j]:','      swap(a[j], a[j-gap]); j -= gap','  gap /= 2'],
+ *g(a){const n=a.length;for(let gap=n>>1;gap>0;gap>>=1){yield{t:'m',l:1,msg:`Gap = ${gap}`};for(let i=gap;i<n;i++){let j=i;while(j>=gap){yield{t:'c',i:j-gap,j,l:4};if(a[j-gap]<=a[j])break;[a[j],a[j-gap]]=[a[j-gap],a[j]];yield{t:'s',i:j,j:j-gap,l:5};j-=gap}}}}},
+};
+const sAlg=$('sAlg');sAlg.innerHTML=Object.entries(SORTS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+let base=[],arr=[],gen=null,run=false,cmp=0,sw=0,done=new Set(),bars=[],evCount=0,evTotal=1;
+function makeArr(){const n=+$('sN').value,t=$('sIn').value;let a=Array.from({length:n},(_,i)=>i+1);
+ if(t==='f'){a=a.map(()=>1+Math.floor(Math.random()*5)*(n/5|0||1))}
+ for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+ if(t==='n'){a.sort((x,y)=>x-y);for(let k=0;k<Math.max(1,n/12);k++){const i=Math.random()*(n-1)|0;[a[i],a[i+1]]=[a[i+1],a[i]]}}
+ if(t==='v')a.sort((x,y)=>y-x);base=a;resetSort();race()}
+function countEvents(k,a){let c=0,s=0,e=0;for(const ev of SORTS[k].g(a.slice())){e++;if(ev.t==='c')c++;else if(ev.t==='s'||ev.t==='w')s++}return{c,s,e}}
+function resetSort(){run=false;$('sPlay').textContent='Play';arr=base.slice();cmp=sw=evCount=0;done=new Set();
+ const k=sAlg.value,S=SORTS[k];gen=S.g(arr);evTotal=countEvents(k,base).e||1;
+ const st=$('sortStage'),mx=Math.max(...base);st.innerHTML=arr.map(v=>`<div style="height:${v/mx*100}%"></div>`).join('');bars=[...st.children];
+ $('sTitle').textContent=S.n;$('sInfo').textContent=S.info;$('sCode').innerHTML=codeHTML(S.code);
+ $('sCx').innerHTML=['Best','Average','Worst','Extra space','Stable'].map((l,i)=>`<dt>${l}</dt><dd>${S.cx[i===0?1:i===1?1:i]}</dd>`).join('');
+ const c=S.cx;$('sCx').innerHTML=`<dt>Best</dt><dd>${c[2]}</dd><dt>Average</dt><dd>${c[1]}</dd><dt>Worst</dt><dd>${c[0]==c[1]?c[0]:c[0]}</dd><dt>Extra space</dt><dd>${c[3]}</dd><dt>Stable</dt><dd>${c[4]}</dd>`;
+ if(k==='quick')$('sCx').innerHTML=`<dt>Best</dt><dd>O(n log n)</dd><dt>Average</dt><dd>O(n log n)</dd><dt>Worst</dt><dd>O(n²)</dd><dt>Extra space</dt><dd>O(log n)</dd><dt>Stable</dt><dd>No</dd>`;
+ if(k==='bubble'||k==='insertion')$('sCx').innerHTML=`<dt>Best</dt><dd>O(n)</dd><dt>Average</dt><dd>O(n²)</dd><dt>Worst</dt><dd>O(n²)</dd><dt>Extra space</dt><dd>O(1)</dd><dt>Stable</dt><dd>Yes</dd>`;
+ upS();$('sLog').textContent='Press Play or Step.';hl($('sCode'),null)}
+function upS(){$('sCmp').textContent=cmp.toLocaleString();$('sSw').textContent=sw.toLocaleString();$('sPct').textContent=Math.min(100,Math.round(evCount/evTotal*100))+'%'}
+let marked=[];
+function stepSort(){const r=gen.next();for(const i of marked)if(bars[i])bars[i].className=done.has(i)?'d':'';marked=[];
+ if(r.done){bars.forEach(b=>b.className='d');run=false;$('sPlay').textContent='Play';$('sLog').textContent=`Sorted: ${cmp.toLocaleString()} comparisons, ${sw.toLocaleString()} swaps/writes.`;hl($('sCode'),null);evCount=evTotal;upS();return false}
+ const e=r.value,mx=Math.max(...base);evCount++;if(e.l!=null)hl($('sCode'),e.l);
+ const set=(i,c)=>{if(bars[i]){bars[i].className=c;marked.push(i)}};
+ if(e.t==='c'){cmp++;set(e.i,'c');set(e.j,'c');$('sLog').textContent=`Compare a[${e.i}]=${arr[e.i]} with a[${e.j}]=${arr[e.j]}`}
+ else if(e.t==='s'){sw++;bars[e.i].style.height=arr[e.i]/mx*100+'%';bars[e.j].style.height=arr[e.j]/mx*100+'%';set(e.i,'s');set(e.j,'s');$('sLog').textContent=`Swap positions ${e.i} and ${e.j}`}
+ else if(e.t==='w'){sw++;bars[e.i].style.height=e.v/mx*100+'%';set(e.i,'s');$('sLog').textContent=`Write ${e.v} to a[${e.i}]`}
+ else if(e.t==='d'){done.add(e.i);bars[e.i].className='d'}
+ else if(e.t==='p'){set(e.i,'p')}
+ else if(e.t==='m'){$('sLog').textContent=e.msg}
+ upS();return true}
+async function playSort(){if(run){run=false;$('sPlay').textContent='Play';return}run=true;$('sPlay').textContent='Pause';
+ while(run){const sp=+$('sSp').value,batch=sp>90?Math.ceil(base.length/8):1;let ok=true;for(let b=0;b<batch&&ok;b++)ok=stepSort();if(!ok)break;await sleep(Math.max(0,(100-sp)*6))}}
+function race(){const rows=Object.entries(SORTS).map(([k,v])=>{const r=countEvents(k,base);return{n:v.n,t:r.c+r.s}}).sort((a,b)=>a.t-b.t);const mx=rows[rows.length-1].t||1;
+ $('sRace').innerHTML=rows.map((r,i)=>`<div class="cr"><span>${r.n}</span><div class="t"><i class="${i?'':'best'}" style="width:${Math.max(.5,r.t/mx*100)}%"></i></div><b>${r.t.toLocaleString()}</b></div>`).join('')}
+$('sN').oninput=e=>{$('sNv').textContent=e.target.value};$('sN').onchange=makeArr;$('sIn').onchange=makeArr;$('sNew').onclick=makeArr;
+sAlg.onchange=resetSort;$('sReset').onclick=resetSort;$('sPlay').onclick=playSort;$('sStep').onclick=()=>{run=false;$('sPlay').textContent='Play';stepSort()};
+
+/* ================= PATHFINDING ================= */
+const PATHS={
+dijkstra:{n:'Dijkstra',g:'Yes (weighted)',cx:'O((V+E) log V)',info:'Expands the cheapest-so-far node using a priority queue keyed by distance from the start. Always finds the lowest-cost path when edge weights are non-negative, so heavy terrain is routed around when that is cheaper.',
+ code:['dist[s] = 0; pq.push(s, 0)','while pq not empty:','  u = pq.pop_min()','  if u == end: rebuild path; stop','  for v in neighbours(u):','    nd = dist[u] + cost(v)','    if nd < dist[v]: dist[v] = nd; prev[v] = u; pq.push(v, nd)']},
+astar:{n:'A* search',g:'Yes (weighted)',cx:'O(E log V)',info:'Dijkstra plus a heuristic: priority = cost so far + estimated distance to the goal (Manhattan, or octile with diagonals). It still finds the cheapest path but visits far fewer nodes by aiming at the target.',
+ code:['g[s] = 0; pq.push(s, h(s))','while pq not empty:','  u = pq.pop_min()   // min g + h','  if u == end: rebuild path; stop','  for v in neighbours(u):','    ng = g[u] + cost(v)','    if ng < g[v]: g[v] = ng; prev[v] = u; pq.push(v, ng + h(v))']},
+greedy:{n:'Greedy best-first',g:'No',cx:'O(E log V)',info:'Uses only the heuristic, always expanding whichever node looks closest to the goal. Very fast to reach the target, but it ignores the cost travelled so the path is often not the shortest.',
+ code:['pq.push(s, h(s))','while pq not empty:','  u = pq.pop_min()   // min h only','  if u == end: rebuild path; stop','  for v in neighbours(u):','    if v not seen:','      prev[v] = u; pq.push(v, h(v))']},
+bfs:{n:'Breadth-first search',g:'Yes (unweighted)',cx:'O(V + E)',info:'Explores in rings using a FIFO queue, so the first time it reaches the goal is via the fewest steps. It ignores terrain cost, so on weighted grids the step-shortest path may not be cheapest.',
+ code:['queue.push(s); seen[s] = true','while queue not empty:','  u = queue.shift()','  if u == end: rebuild path; stop','  for v in neighbours(u):','    if not seen[v]:','      seen[v] = true; prev[v] = u; queue.push(v)']},
+dfs:{n:'Depth-first search',g:'No',cx:'O(V + E)',info:'Dives as deep as possible along one branch using a stack before backtracking. Finds a path if one exists but usually a long, winding one. Useful for reachability and maze generation, not shortest paths.',
+ code:['stack.push(s)','while stack not empty:','  u = stack.pop()','  if u == end: rebuild path; stop','  if seen[u]: continue; seen[u] = true','  for v in neighbours(u):','    if not seen[v]: prev[v] = u; stack.push(v)']},
+bidir:{n:'Bidirectional BFS',g:'Yes (unweighted)',cx:'O(b^(d/2))',info:'Runs two BFS waves, one from the start and one from the end, and stops when they meet. Each wave only needs to go about half the distance, so it visits far fewer nodes than plain BFS on open grids.',
+ code:['qa = [s], qb = [e]','while qa and qb not empty:','  expand one layer of qa','  if it touches a node seen by qb: meet','  expand one layer of qb','  if it touches a node seen by qa: meet','join prevA path + prevB path at meeting node']},
+};
+const pAlg=$('pAlg');pAlg.innerHTML=Object.entries(PATHS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+let C=40,R=22,cells=[],T=[],S=0,E=0,prun=false,pgen=null,paint=null;
+// T: 0 empty,1 wall,2 heavy
+function dimsP(){const w=$('pathStage').clientWidth;C=w<500?24:w<800?32:44;R=Math.round(C*.55)}
+function buildGrid(keep){dimsP();const old=keep?{T,C0:C}:null;T=new Array(C*R).fill(0);S=Math.floor(R/2)*C+Math.floor(C/5);E=Math.floor(R/2)*C+Math.floor(C*4/5);
+ const pg=$('pg');pg.style.gridTemplateColumns=`repeat(${C},minmax(0,1fr))`;pg.style.setProperty('--ar',`${C}/${R}`);
+ pg.innerHTML=Array.from({length:C*R},(_,i)=>`<div data-i="${i}"></div>`).join('');cells=[...pg.children];paintAll()}
+function paintAll(){for(let i=0;i<cells.length;i++){cells[i].className=i===S?'S':i===E?'E':T[i]===1?'w':T[i]===2?'h':'';if(i===S)cells[i].dataset.k='S';else if(i===E)cells[i].dataset.k='E';else delete cells[i].dataset.k}}
+const cost=i=>T[i]===2?5:1;
+function nb(i,diag){const x=i%C,y=i/C|0,o=[];const D=[[1,0],[-1,0],[0,1],[0,-1]];if(diag)D.push([1,1],[1,-1],[-1,1],[-1,-1]);
+ for(const[dx,dy]of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=C||ny>=R)continue;const j=ny*C+nx;if(T[j]===1)continue;
+  if(dx&&dy&&(T[y*C+nx]===1||T[ny*C+x]===1))continue;o.push([j,dx&&dy?Math.SQRT2:1])}return o}
+function hfn(i,diag){const dx=Math.abs(i%C-E%C),dy=Math.abs((i/C|0)-(E/C|0));return diag?(dx+dy)+(Math.SQRT2-2)*Math.min(dx,dy):dx+dy}
+class PQ{constructor(){this.h=[]}get size(){return this.h.length}push(v,p){const h=this.h;h.push([p,v]);let i=h.length-1;while(i){const q=(i-1)>>1;if(h[q][0]<=p)break;[h[i],h[q]]=[h[q],h[i]];i=q}}
+ pop(){const h=this.h,t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let a=2*i+1,b=a+1,m=i;if(a<h.length&&h[a][0]<h[m][0])m=a;if(b<h.length&&h[b][0]<h[m][0])m=b;if(m===i)break;[h[i],h[m]]=[h[m],h[i]];i=m}}return t[1]}}
+// generator yields {t:'v',i,l}/{t:'f',i,l}/{t:'done',path,cost,l}/{t:'fail'}
+function*search(k,diag){const N=C*R,prev=new Int32Array(N).fill(-1),seen=new Uint8Array(N);
+ const build=(e)=>{const p=[];for(let u=e;u!==-1;u=prev[u])p.push(u);return p.reverse()};
+ const pcost=p=>{let c=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];c+=((a%C!==b%C)&&((a/C|0)!==(b/C|0))?Math.SQRT2:1)*cost(b)}return c};
+ if(k==='bfs'||k==='dfs'){const q=[S];if(k==='bfs')seen[S]=1;let fs=0;
+  while(q.length){const u=k==='bfs'?q.shift():q.pop();
+   if(k==='dfs'){if(seen[u])continue;seen[u]=1}
+   yield{t:'v',i:u,l:2,fr:q.length};if(u===E){const p=build(u);yield{t:'done',path:p,cost:pcost(p),l:3};return}
+   for(const[v]of nb(u,diag)){if(!seen[v]){if(k==='bfs'){seen[v]=1;prev[v]=u;q.push(v)}else{if(prev[v]===-1&&v!==S)prev[v]=u;else if(v!==S)prev[v]=u;q.push(v)}yield{t:'f',i:v,l:k==='bfs'?6:6,fr:q.length}}}}
+  yield{t:'fail'};return}
+ if(k==='bidir'){const pa=new Int32Array(N).fill(-1),pb=new Int32Array(N).fill(-1),sa=new Uint8Array(N),sb=new Uint8Array(N);let qa=[S],qb=[E];sa[S]=1;sb[E]=1;
+  const join=m=>{const a=[];for(let u=m;u!==-1;u=pa[u])a.push(u);a.reverse();for(let u=pb[m];u!==-1;u=pb[u])a.push(u);return a};
+  while(qa.length&&qb.length){for(const[q,s,o,p,lv]of[[qa,sa,sb,pa,2],[qb,sb,sa,pb,4]]){const nq=[];for(const u of q){yield{t:'v',i:u,l:lv,fr:qa.length+qb.length};for(const[v]of nb(u,diag)){if(s[v])continue;s[v]=1;p[v]=u;nq.push(v);yield{t:'f',i:v,l:lv,fr:qa.length+qb.length};if(o[v]){const pth=join(v);yield{t:'done',path:pth,cost:pcost(pth),l:6};return}}}
+   if(lv===2)qa=nq;else qb=nq;if(!nq.length){yield{t:'fail'};return}}}
+  yield{t:'fail'};return}
+ const g=new Float64Array(N).fill(Infinity);g[S]=0;const pq=new PQ();const pr=i=>k==='dijkstra'?g[i]:k==='astar'?g[i]+hfn(i,diag)*1.0000001:hfn(i,diag);pq.push(S,pr(S));
+ while(pq.size){const u=pq.pop();if(seen[u])continue;seen[u]=1;yield{t:'v',i:u,l:2,fr:pq.size};
+  if(u===E){const p=build(u);yield{t:'done',path:p,cost:pcost(p),l:3};return}
+  for(const[v,m]of nb(u,diag)){if(seen[v])continue;
+   if(k==='greedy'){if(prev[v]===-1&&v!==S){prev[v]=u;pq.push(v,pr(v));yield{t:'f',i:v,l:6,fr:pq.size}}continue}
+   const nd=g[u]+m*cost(v);if(nd<g[v]){g[v]=nd;prev[v]=u;pq.push(v,pr(v));yield{t:'f',i:v,l:6,fr:pq.size}}}}
+ yield{t:'fail'}}
+let pv=0,pdone=false;
+function resetPath(){prun=false;$('pPlay').textContent='Play';pv=0;pdone=false;paintAll();const P=PATHS[pAlg.value];
+ pgen=search(pAlg.value,$('pDiag').value==='1');$('pTitle').textContent=P.n;$('pInfo').textContent=P.info;$('pCode').innerHTML=codeHTML(P.code);
+ $('pCx').innerHTML=`<dt>Shortest path?</dt><dd>${P.g}</dd><dt>Time</dt><dd>${P.cx}</dd><dt>Uses heuristic</dt><dd>${/astar|greedy/.test(pAlg.value)?'Yes':'No'}</dd>`;
+ $('pVis').textContent=0;$('pLen').textContent='–';$('pFr').textContent=0;hl($('pCode'),null);$('pLog').textContent='Draw walls by dragging on the grid, then press Play.'}
+function stepPath(){if(pdone)return false;const r=pgen.next();if(r.done){pdone=true;return false}const e=r.value;if(e.l!=null)hl($('pCode'),e.l);
+ if(e.t==='v'){pv++;if(e.i!==S&&e.i!==E)cells[e.i].className='v';$('pVis').textContent=pv;$('pFr').textContent=e.fr}
+ else if(e.t==='f'){if(e.i!==S&&e.i!==E&&cells[e.i].className!=='v')cells[e.i].className='f';$('pFr').textContent=e.fr}
+ else if(e.t==='done'){pdone=true;animPath(e.path);$('pLen').textContent=+e.cost.toFixed(1);$('pLog').textContent=`Reached E after visiting ${pv} nodes. Path: ${e.path.length-1} steps, cost ${+e.cost.toFixed(1)}.`;return false}
+ else if(e.t==='fail'){pdone=true;$('pLog').textContent='No path: the end is walled off.';return false}
+ return true}
+async function animPath(p){for(const i of p){if(i!==S&&i!==E)cells[i].className='p';if(+$('pSp').value<100)await sleep(12)}prun=false;$('pPlay').textContent='Play'}
+async function playPath(){if(prun){prun=false;$('pPlay').textContent='Play';return}if(pdone)resetPath();prun=true;$('pPlay').textContent='Pause';
+ while(prun){const sp=+$('pSp').value,batch=sp>=95?40:sp>80?6:1;let ok=true;for(let b=0;b<batch&&ok;b++)ok=stepPath();if(!ok)break;await sleep(Math.max(0,(100-sp)*4))}
+ if(pdone&&!/Reached/.test($('pLog').textContent)){prun=false;$('pPlay').textContent='Play'}}
+function pRace(){const diag=$('pDiag').value==='1',rows=[];for(const[k,v]of Object.entries(PATHS)){let vis=0,c=null;for(const e of search(k,diag)){if(e.t==='v')vis++;if(e.t==='done')c=e.cost}rows.push({n:v.n,vis,c})}
+ const mv=Math.max(...rows.map(r=>r.vis))||1,minV=Math.min(...rows.map(r=>r.vis)),minC=Math.min(...rows.filter(r=>r.c!=null).map(r=>r.c));
+ $('pRace').innerHTML=`<div class="cr" style="color:var(--mut)"><span></span><span>nodes visited</span><b style="font-weight:400">cost</b></div>`+rows.map(r=>`<div class="cr"><span>${r.n}</span><div class="t"><i class="${r.vis===minV?'best':''}" style="width:${Math.max(.5,r.vis/mv*100)}%"></i></div><b style="${r.c!=null&&Math.abs(r.c-minC)<1e-6?'color:var(--red)':''}">${r.c==null?'none':+r.c.toFixed(1)}</b></div>`).join('')}
+let raceT;const schedRace=()=>{clearTimeout(raceT);raceT=setTimeout(pRace,150)};
+// drawing
+function cellAt(e){const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.parentNode===$('pg')?+el.dataset.i:-1}
+function apply(i){if(i<0)return;const tool=$('pTool').value;
+ if(paint==='S'||paint==='E'){if(i===S||i===E||T[i]===1)return;if(paint==='S')S=i;else E=i;paintAll();return}
+ if(i===S||i===E)return;T[i]=tool==='w'?1:tool==='h'?2:0;cells[i].className=T[i]===1?'w':T[i]===2?'h':''}
+$('pg').addEventListener('pointerdown',e=>{const i=cellAt(e);if(i<0)return;if(prun)return;resetPathSoft();
+ paint=i===S?'S':i===E?'E':$('pTool').value==='S'?'S':$('pTool').value==='E'?'E':'d';
+ if(paint==='d'&&$('pTool').value==='w'&&T[i]===1){paint='x'}
+ $('pg').setPointerCapture(e.pointerId);if(paint==='x'){T[i]=0;cells[i].className=''}else if(paint==='S'||paint==='E'){if($('pTool').value===paint)apply(i)}else apply(i)});
+$('pg').addEventListener('pointermove',e=>{if(!paint)return;const i=cellAt(e);if(i<0)return;if(paint==='x'){if(i!==S&&i!==E){T[i]=0;cells[i].className=''}}else apply(i)});
+addEventListener('pointerup',()=>{if(paint){paint=null;resetPath();schedRace()}});
+function resetPathSoft(){prun=false;pdone=true;paintAll()}
+// mazes
+function maze(t){T.fill(0);if(t==='rand'){for(let i=0;i<T.length;i++)if(Math.random()<.28)T[i]=1}
+ else if(t==='terr'){for(let i=0;i<T.length;i++){const r=Math.random();T[i]=r<.12?1:r<.45?2:0}}
+ else if(t==='rd'){for(let x=0;x<C;x++){T[x]=1;T[(R-1)*C+x]=1}for(let y=0;y<R;y++){T[y*C]=1;T[y*C+C-1]=1}
+  (function div(x0,y0,x1,y1){const w=x1-x0,h=y1-y0;if(w<3||h<3)return;const hor=h>w?true:w>h?false:Math.random()<.5;
+   if(hor){const ys=[];for(let y=y0+1;y<y1;y+=2)ys.push(y);const y=ys[Math.random()*ys.length|0];if(y==null)return;const xs=[];for(let x=x0;x<=x1;x+=2)xs.push(x);const gap=xs[Math.random()*xs.length|0];for(let x=x0;x<=x1;x++)if(x!==gap)T[y*C+x]=1;div(x0,y0,x1,y-1);div(x0,y+1,x1,y1)}
+   else{const xs=[];for(let x=x0+1;x<x1;x+=2)xs.push(x);const x=xs[Math.random()*xs.length|0];if(x==null)return;const ys=[];for(let y=y0;y<=y1;y+=2)ys.push(y);const gap=ys[Math.random()*ys.length|0];for(let y=y0;y<=y1;y++)if(y!==gap)T[y*C+x]=1;div(x0,y0,x-1,y1);div(x+1,y0,x1,y1)}})(1,1,C-2,R-2)}
+ else if(t==='dfs'){T.fill(1);const st=[[1,1]];T[C+1]=0;while(st.length){const[x,y]=st[st.length-1];const opts=[[2,0],[-2,0],[0,2],[0,-2]].filter(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>0&&ny>0&&nx<C-1&&ny<R-1&&T[ny*C+nx]===1});
+  if(!opts.length){st.pop();continue}const[dx,dy]=opts[Math.random()*opts.length|0];T[(y+dy/2)*C+x+dx/2]=0;T[(y+dy)*C+x+dx]=0;st.push([x+dx,y+dy])}
+  const odd=v=>v%2?v:v-1;S=odd(Math.floor(R/2))*C+1;E=odd(Math.floor(R/2))*C+odd(C-2)}
+ T[S]=0;T[E]=0;
+ // make sure start/end are reachable from an open neighbour
+ for(const p of[S,E]){const x=p%C,y=p/C|0;if(nb(p,false).length===0&&x+1<C)T[p+1]=0}
+ resetPath();pRace()}
+$('pMaze').onchange=e=>{if(e.target.value)maze(e.target.value);e.target.value=''};
+pAlg.onchange=resetPath;$('pDiag').onchange=()=>{resetPath();pRace()};
+$('pPlay').onclick=playPath;$('pStep').onclick=()=>{if(pdone)resetPath();prun=false;$('pPlay').textContent='Play';stepPath()};
+$('pClr').onclick=resetPath;$('pWipe').onclick=()=>{T.fill(0);resetPath();pRace()};
+
+/* tabs */
+const tab=w=>{const s=w==='sort';$('sortView').hidden=!s;$('pathView').hidden=s;$('tSort').classList.toggle('on',s);$('tPath').classList.toggle('on',!s);
+ $('tSort').setAttribute('aria-selected',s);$('tPath').setAttribute('aria-selected',!s);
+ if(!s&&!cells.length){buildGrid();maze('rd')}try{if(location.hash!=='#'+(s?'sorting':'pathfinding'))history.replaceState(null,'','#'+(s?'sorting':'pathfinding'))}catch(e){}};
+$('tSort').onclick=()=>{run=false;tab('sort')};$('tPath').onclick=()=>{run=false;tab('path')};
+addEventListener('hashchange',()=>tab(location.hash==='#pathfinding'?'path':'sort'));
+makeArr();tab(location.hash==='#pathfinding'?'path':'sort');
+}
+</script>
+</body></html>
